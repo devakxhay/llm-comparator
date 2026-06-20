@@ -1,0 +1,53 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Model {
+  id                Int            @id @default(autoincrement())
+  name              String
+  isQuantized       Boolean        @default(false)
+  quantizationType  String?
+  hasOffloadedToCPU Boolean        @default(false)
+  gpuLayers         Int?
+  cpuLayers         Int?
+  memoryUsage       Float          @default(0)
+  createdAt         DateTime       @default(now())
+
+  benchmarkRuns     BenchmarkRun[]
+}
+
+model BenchmarkRun {
+  id           Int          @id @default(autoincrement())
+  sessionId    String
+  modelId      Int
+  model        Model        @relation(fields: [modelId], references: [id])
+  tokensPerSec Float
+  ttft         Float
+  promptTokens Int          @default(0)
+  outputTokens Int          @default(0)
+  createdAt    DateTime     @default(now())
+
+  testResults  TestResult[]  // ← relation
+}
+
+model TestResult {
+  id             Int          @id @default(autoincrement())
+  benchmarkRunId Int
+  benchmarkRun   BenchmarkRun @relation(fields: [benchmarkRunId], references: [id])
+
+  testName       String       // e.g. "logic", "coding", "math", "reasoning"
+  category       String?      // optional grouping, e.g. "reasoning", "knowledge"
+  passed         Boolean
+  score          Float?       // optional 0–100 score if not just pass/fail
+  durationMs     Int?         // how long the test took
+  prompt         String?      // The exact prompt run
+  expectedResult String?      // What the model should have produced
+  actualResponse String?      // The actual response text from the model
+
+  createdAt      DateTime     @default(now())
+}
